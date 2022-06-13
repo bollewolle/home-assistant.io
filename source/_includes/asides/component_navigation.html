@@ -1,55 +1,49 @@
-{%- assign components = site.components | sort_natural: 'title' -%}
-{%- assign github_main_repo = 'https://github.com/home-assistant/home-assistant/blob/dev/homeassistant' -%}
+{% assign active_installations = site.data.analytics_data.integrations[page.ha_domain] | default: 0 %}
+{% assign percentage = 100.0 | times: active_installations | divided_by: site.data.analytics_data.reports_integrations | round: 1 %}
 <section class="aside-module grid__item one-whole lap-one-half">
-  {%- include edit_github.html -%}
-
   <div class='brand-logo-container section'>
     {%- if page.logo -%}
       <img src='/images/supported_brands/{{ page.logo }}' />
+    {%- else -%}
+      <img src='https://brands.home-assistant.io/_/{{ page.ha_domain }}/logo.png' srcset='https://brands.home-assistant.io/_/{{ page.ha_domain }}/logo@2x.png 2x' />
+    {%- endif -%}
+
+    {%- if page.ha_config_flow and page.ha_domain -%}
+      {% my config_flow_start badge domain=page.ha_domain %}
     {%- endif -%}
   </div>
 
-  {%- assign file_parts = page.url | split: '/' | last | split: '.' -%}
-  {%- assign imp_name = file_parts | first -%}
-  {%- assign imp_url = imp_name | prepend: '/components/' | append: '/' -%}
-
-  {%- if page.ha_iot_class -%}
-    <div class='section'>
-      IoT class<sup><a href='/blog/2016/02/12/classifying-the-internet-of-things/#classifiers'><i class="icon-info-sign"></i></a></sup>: {{ page.ha_iot_class }}
-    </div>
-  {%- endif -%}
-
-  {%- if page.ha_qa_scale -%}
-    <div class='section'>
-      Quality Scale: <a href='/docs/quality_scale/'>
-        {%- if page.ha_qa_scale == 'platinum' -%}
-          🏆 (platinum)
-        {%- elsif page.ha_qa_scale == 'gold' -%}
-          🥇 (gold)
-        {%- elsif page.ha_qa_scale == 'silver' -%}
-          🥈 (silver)
-        {%- elsif page.ha_qa_scale == 'internal' -%}
-          🏠 (internal)
-        {%- endif -%}
-      </a>
-    </div>
-  {%- endif -%}
-
-  {%- if page.ha_release -%}
-    <div class='section'>
-      Introduced in release: {{ page.ha_release }}
-    </div>
-  {%- endif -%}
-
-  {%- if page.ha_config_flow -%}
-    <div class='section'>
-      This component is configurable via UI
-    </div>
-  {%- endif -%}
-
   <div class='section'>
-    Source: <a href='{{github_main_repo}}{{imp_url}}'>{{imp_url}}</a>
+    The {{ page.name | default: page.title }} {{ page.ha_integration_type | default: "integration" }} was introduced in Home Assistant {{ page.ha_release | default: "unknown" }},
+    and it's used by <a title="Open analytics.home-assistant.io" href="https://analytics.home-assistant.io/#integrations" target="_blank" rel="noopener">
+    
+    {% if percentage < 1 %}
+      {{ active_installations }}</a> active installations.
+    {% else %}
+      {{ percentage | remove: ".0" }}%</a> of the active installations.
+    {% endif %}
+
+    {%- if page.ha_iot_class %}
+      Its IoT class is <a href='/blog/2016/02/12/classifying-the-internet-of-things/#classifiers'>{{ page.ha_iot_class }}</a>
+    {%- endif -%}
+
+    {%- if page.ha_quality_scale %}
+      {% if page.ha_iot_class %}
+        and
+      {% else %}
+        It
+      {% endif %}
+      scores {{page.ha_quality_scale}} on our <a href='/docs/quality_scale/'>quality scale</a>
+    {%- endif -%}.
   </div>
+
+  {% if page.ha_domain %}
+  <div class='section'>
+    <a href="https://github.com/home-assistant/core/tree/dev/homeassistant/components/{{ page.ha_domain }}" target="_blank"><i class="icon-github"></i> View source on GitHub</a><br />
+    <a href="https://github.com/home-assistant/core/issues?q=is%3Aissue+is%3Aopen+label%3A%22integration%3A+{{ page.ha_domain }}%22" target="_blank"><i class="icon-bug"></i> View known issues</a>
+  </div>
+  {%- endif -%}
+
 
   {%- if page.ha_category.first -%}
     <div class='section'>
@@ -57,10 +51,11 @@
     <ul class='divided'>
     {%- for category in page.ha_category -%}
       <li>
-        <a href='/components/#{{ category | slugify }}'>{{ category }}</a>
+        <a href='/integrations/#{{ category | slugify }}'>{{ category }}</a>
       </li>
     {%- endfor -%}
     </ul>
     </div>
   {%- endif -%}
+
 </section>

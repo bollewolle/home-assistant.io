@@ -1,114 +1,73 @@
 ---
-layout: page
-title: "Automation Templating"
-description: "Advanced automation documentation using templating."
-date: 2016-04-24 08:30 +0100
-sidebar: true
-comments: false
-sharing: true
-footer: true
-redirect_from: /getting-started/automation-templating/
+title: "Automation Trigger Variables"
+description: "List all available variables made available by triggers."
 ---
 
-In Home Assistant 0.19 we introduced a new powerful feature: variables in scripts and automations. This makes it possible to adjust your condition and action based on the information of the trigger.
+Automations support [templating](/docs/configuration/templating/) in the same way as scripts do. In addition to the [Home Assistant template extensions](/docs/configuration/templating/#home-assistant-template-extensions) available to scripts, the `trigger` and `this` template variables are available.
 
-The trigger data made is available during [template](/docs/configuration/templating/) rendering as the `trigger` variable.
+The template variable `this` is also available when evaluating any `trigger_variables` declared in the configuration.
 
-{% raw %}
-```yaml
-# Example configuration.yaml entries
-automation:
-  trigger:
-    platform: state
-    entity_id: device_tracker.paulus
-  action:
-    service: notify.notify
-    data_template:
-      message: >
-        Paulus just changed from {{ trigger.from_state.state }}
-        to {{ trigger.to_state.state }}
+## Available this Data
 
-automation 2:
-  trigger:
-    platform: mqtt
-    topic: /notify/+
-  action:
-    service_template: >
-      notify.{{ trigger.topic.split('/')[-1] }}
-    data_template:
-      message: '{{ trigger.payload }}'
-      
-automation 3:
-  trigger:
-    # Multiple Entities for which you want to perform the same action.
-    - platform: state
-      entity_id:
-        - light.bedroom_closet
-      to: 'on'
-      # Trigger when someone leaves the closet light on for 10 minutes.
-      for: '00:10:00'
-    - platform: state
-      entity_id:
-        - light.kiddos_closet
-      to: 'on'
-      for: '00:10:00'
-    - platform: state
-      entity_id:
-        - light.linen_closet
-      to: 'on'
-      for: '00:10:00'
-  action:
-    - service: light.turn_off
-      data_template:
-        # Whichever entity triggers the automation we want to turn off THAT entity, not the others.
-        entity_id: "{{ trigger.entity_id }}"
-```
-{% endraw %}
+Variable `this` is the [state object](/docs/configuration/state_object) of the automation. State objects also contain context data which can be used to identify the user that caused a script or automation to execute.
 
-## {% linkable_title Important Template Rules %}
-
-There are a few very important rules to remember when writing automation templates:
-
-1. You **must** use `data_template` in place of `data` when using templates in the `data` section of a service call.
-1. You **must** use `service_template` in place of `service` when using templates in the `service` section of a service call.
-1. You **must** surround single-line templates with double quotes (`"`) or single quotes (`'`).
-1. It is advised that you prepare for undefined variables by using `if ... is not none` or the [`default` filter](http://jinja.pocoo.org/docs/dev/templates/#default), or both.
-1. It is advised that when comparing numbers, you convert the number(s) to a [`float`](http://jinja.pocoo.org/docs/dev/templates/#float) or an [`int`](http://jinja.pocoo.org/docs/dev/templates/#int) by using the respective [filter](http://jinja.pocoo.org/docs/dev/templates/#list-of-builtin-filters).
-1. While the [`float`](http://jinja.pocoo.org/docs/dev/templates/#float) and [`int`](http://jinja.pocoo.org/docs/dev/templates/#int) filters do allow a default fallback value if the conversion is unsuccessful, they do not provide the ability to catch undefined variables.
-
-Remembering these simple rules will help save you from many headaches and endless hours of frustration when using automation templates.
-
-## {% linkable_title Trigger State Object %}
-
-Knowing how to access the [state object](/docs/configuration/state_object/) of a trigger entity could be one of the more common questions. Here are a few ways for the [`state`](#state), [`numeric_state`](#numeric_state) and [`template`](#template) triggers:
-
-* `trigger.from_state` will return the **previous** [state object](/docs/configuration/state_object/) of the entity.
-* `trigger.to_state` will return the **new** [state object](/docs/configuration/state_object/) that triggered trigger.
-* `states[trigger.to_state.domain][trigger.to_state.object_id]` will return the **current** [state object](/docs/configuration/state_object/) of the entity.
-
-## {% linkable_title Available Trigger Data %}
+## Available Trigger Data
 
 The following tables show the available trigger data per platform.
 
-### {% linkable_title event %}
+### All
+
+The following describes trigger data associated with all platforms.
+
+| Template variable | Data |
+| ---- | ---- |
+| `trigger.id` | Optional trigger `id`, or index of the trigger.
+| `trigger.idx` | Index of the trigger.
+
+### Calendar
+
+| Template variable                    | Data                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `trigger.platform`                   | Hardcoded: `calendar`                                                                                                           |
+| `trigger.event`                      | The trigger event type, either `start`  or `end`                                                                                |
+| `trigger.calendar_event`             | The calendar event object matched.                                                                                              |
+| `trigger.calendar_event.summary`     | The title or summary of the calendar event.                                                                                     |
+| `trigger.calendar_event.start`       | String representation of the start date or date time of the calendar event e.g. `2022-04-10`, or `2022-04-10 11:30:00-07:00`    |
+| `trigger.calendar_event.end`         | String representation of the end time of date time the calendar event in UTC  e.g. `2022-04-11`, or `2022-04-10 11:45:00-07:00` |
+| `trigger.calendar_event.all_day`     | Indicates the event spans the entire day.                                                                                       |
+| `trigger.calendar_event.description` | A detailed description of the calendar event, if available.                                                                     |
+| `trigger.calendar_event.location`    | Location information for the calendar event, if available.                                                                      |
+| `trigger.offset`                     | Timedelta object with offset to the event, if any |
+
+### Device
+
+| Template variable | Data |
+| ---- | ---- |
+| `trigger.platform` | Hardcoded: `device`.
+| `trigger.event` | Event object that matched.
+| `trigger.event.event_type` | Event type.
+| `trigger.event.data` | Optional event data.
+
+### Event
 
 | Template variable | Data |
 | ---- | ---- |
 | `trigger.platform` | Hardcoded: `event`.
 | `trigger.event` | Event object that matched.
-| `trigger.event.data` | Optional data
+| `trigger.event.event_type` | Event type.
+| `trigger.event.data` | Optional event data.
 
-### {% linkable_title mqtt %}
+### MQTT
 
 | Template variable | Data |
 | ---- | ---- |
 | `trigger.platform` | Hardcoded: `mqtt`.
 | `trigger.topic` | Topic that received payload.
 | `trigger.payload` | Payload.
-| `trigger.payload_json` | Dictonary of the JSON parsed payload.
+| `trigger.payload_json` | Dictionary of the JSON parsed payload.
 | `trigger.qos` | QOS of payload.
 
-### {% linkable_title numeric_state %}
+### Numeric State
 
 | Template variable | Data |
 | ---- | ---- |
@@ -118,8 +77,9 @@ The following tables show the available trigger data per platform.
 | `trigger.above` | The above threshold, if any.
 | `trigger.from_state` | The previous [state object] of the entity.
 | `trigger.to_state` | The new [state object] that triggered trigger.
+| `trigger.for` | Timedelta object how long state has met above/below criteria, if any.
 
-### {% linkable_title state %}
+### State
 
 | Template variable | Data |
 | ---- | ---- |
@@ -129,7 +89,7 @@ The following tables show the available trigger data per platform.
 | `trigger.to_state` | The new [state object] that triggered trigger.
 | `trigger.for` | Timedelta object how long state has been to state, if any.
 
-### {% linkable_title sun %}
+### Sun
 
 | Template variable | Data |
 | ---- | ---- |
@@ -137,7 +97,7 @@ The following tables show the available trigger data per platform.
 | `trigger.event` | The event that just happened: `sunset` or `sunrise`.
 | `trigger.offset` | Timedelta object with offset to the event, if any.
 
-### {% linkable_title template %}
+### Template
 
 | Template variable | Data |
 | ---- | ---- |
@@ -145,31 +105,33 @@ The following tables show the available trigger data per platform.
 | `trigger.entity_id` | Entity ID that caused change.
 | `trigger.from_state` | Previous [state object] of entity that caused change.
 | `trigger.to_state` | New [state object] of entity that caused template to change.
+| `trigger.for` | Timedelta object how long state has been to state, if any.
 
-### {% linkable_title time %}
+### Time
 
 | Template variable | Data |
 | ---- | ---- |
 | `trigger.platform` | Hardcoded: `time`
 | `trigger.now` | DateTime object that triggered the time trigger.
 
-### {% linkable_title time pattern %}
+### Time Pattern
 
 | Template variable | Data |
 | ---- | ---- |
 | `trigger.platform` | Hardcoded: `time_pattern`
 | `trigger.now` | DateTime object that triggered the time_pattern trigger.
 
-### {% linkable_title webhook %}
+### Webhook
 
 | Template variable | Data |
 | ---- | ---- |
 | `trigger.platform` | Hardcoded: `webhook`
 | `trigger.webhook_id` | The webhook ID that was triggered.
-| `trigger.json` | The JSON data of the request (if it had a JSON content type).
+| `trigger.json` | The JSON data of the request (if it had a JSON content type) as a mapping.
 | `trigger.data` | The form data of the request (if it had a form data content type).
+| `trigger.query` | The URL query parameters of the request (if provided).
 
-### {% linkable_title zone %}
+### Zone
 
 | Template variable | Data |
 | ---- | ---- |
@@ -179,5 +141,55 @@ The following tables show the available trigger data per platform.
 | `trigger.to_state` | New [state object] of the entity.
 | `trigger.zone` | State object of zone
 | `trigger.event` | Event that trigger observed: `enter` or `leave`.
+
+## Examples
+
+{% raw %}
+
+```yaml
+# Example configuration.yaml entries
+automation:
+  trigger:
+    - platform: state
+      entity_id: device_tracker.paulus
+      id: paulus_device
+  action:
+    - service: notify.notify
+      data:
+        message: >
+          Paulus just changed from {{ trigger.from_state.state }}
+          to {{ trigger.to_state.state }}
+          
+          This was triggered by {{ trigger.id }}
+
+automation 2:
+  trigger:
+    - platform: mqtt
+      topic: "/notify/+"
+  action:
+    service: >
+      notify.{{ trigger.topic.split('/')[-1] }}
+    data:
+      message: "{{ trigger.payload }}"
+
+automation 3:
+  trigger:
+    # Multiple entities for which you want to perform the same action.
+    - platform: state
+      entity_id:
+        - light.bedroom_closet
+        - light.kiddos_closet
+        - light.linen_closet
+      to: "on"
+      # Trigger when someone leaves one of those lights on for 10 minutes.
+      for: "00:10:00"
+  action:
+    - service: light.turn_off
+      target:
+        # Turn off whichever entity triggered the automation.
+        entity_id: "{{ trigger.entity_id }}"
+```
+
+{% endraw %}
 
 [state object]: /docs/configuration/state_object/
